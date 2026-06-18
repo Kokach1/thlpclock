@@ -1,0 +1,37 @@
+{
+  "name": "tlpclock",
+  "version": "1.0.0",
+  "description": "Lightweight dual-window countdown timer for presentations",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.tlpclock.app",
+    "productName": "tlpclock",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "portable"
+      ]
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "control-panel.html",
+      "control-panel.css",
+      "control-panel.js",
+      "display.html",
+      "display.css",
+      "display.js",
+      "bg.png"
+    ]
+  }
+}
