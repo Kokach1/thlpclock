@@ -66,7 +66,13 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .logo-text {
@@ -118,12 +124,51 @@ body {
   background-color: var(--color-text-secondary);
 }
 
+/* Settings icon button styling */
+.btn-icon {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 6px;
+  border-radius: 50%;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-speed) ease;
+}
+
+.btn-icon:hover {
+  background-color: var(--color-btn-hover);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+
 /* App Main Content */
 .app-main {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   flex-grow: 1;
+}
+
+/* Current time style */
+.current-time-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 12px;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  letter-spacing: 1px;
+}
+
+.current-time-value {
+  font-family: monospace;
+  font-size: 0.95rem;
+  color: var(--color-text-primary);
+  font-weight: 600;
 }
 
 /* Timer Preview Card */
@@ -131,9 +176,9 @@ body {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
-  padding: 24px;
-  text-align: center;
+  padding: 16px 24px;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
@@ -161,7 +206,7 @@ body {
   font-family: monospace;
   font-size: 3.25rem;
   font-weight: 700;
-  width: 75px;
+  width: 80px;
   text-align: center;
   border-radius: var(--border-radius);
   padding: 2px 4px;
@@ -180,7 +225,7 @@ body {
 }
 
 .time-input[disabled] {
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
   cursor: default;
 }
 
@@ -189,11 +234,6 @@ body {
 .time-input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
-}
-
-/* Firefox - hide spin buttons */
-.time-input[type=number] {
-  -moz-appearance: textfield;
 }
 
 .separator {
@@ -208,12 +248,23 @@ body {
   50% { opacity: 0.4; }
 }
 
+.countdown-preview {
+  font-family: monospace;
+  font-size: 3.25rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: -1px;
+  line-height: 1.1;
+  padding: 4px 0;
+}
+
 .timer-label {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 2px;
   color: var(--color-text-secondary);
   margin-top: -2px;
+  text-align: center;
 }
 
 /* Buttons Styling */
@@ -296,7 +347,7 @@ h3 {
   text-transform: uppercase;
   letter-spacing: 1.5px;
   color: var(--color-text-secondary);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 /* Presets Section */
@@ -307,15 +358,18 @@ h3 {
 
 .presets-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
 }
 
 .btn-preset {
-  font-size: 0.8rem;
-  padding: 8px;
+  font-size: 0.75rem;
+  padding: 8px 4px;
   background-color: var(--color-surface);
   border-color: var(--color-border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .btn-preset:hover:not(:disabled) {
@@ -331,28 +385,175 @@ h3 {
 
 .display-buttons-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: 1fr;
 }
 
-.btn-display-show {
+.btn-display {
   background-color: var(--color-info-bg);
   border-color: var(--color-info-border);
   color: var(--color-info-text);
+  width: 100%;
 }
 
-.btn-display-show:hover:not(:disabled) {
+.btn-display:hover:not(:disabled) {
   background-color: var(--color-info-hover);
   box-shadow: 0 0 12px rgba(59, 130, 246, 0.15);
 }
 
-.btn-display-hide {
-  background-color: rgba(255, 255, 255, 0.03);
-  border-color: var(--color-border);
+/* Settings Modal styling */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+  transition: all 0.25s ease;
+}
+
+.modal-content {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  width: 360px;
+  max-width: 90%;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  animation: modal-enter 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes modal-enter {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.modal-header h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.btn-close {
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+  font-size: 1.5rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px;
+}
+
+.btn-close:hover {
+  color: var(--color-text-primary);
+}
+
+.modal-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.settings-inputs-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-input-row {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  align-items: center;
+}
+
+.target-index-lbl {
+  font-size: 0.85rem;
   color: var(--color-text-secondary);
 }
 
-.btn-display-hide:hover:not(:disabled) {
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: var(--color-text-secondary);
+.settings-time-input {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-family: monospace;
+  font-size: 0.95rem;
+  text-align: center;
+  transition: all var(--transition-speed) ease;
+}
+
+.settings-time-input:focus {
+  outline: none;
+  border-color: var(--color-info-border);
+  box-shadow: 0 0 6px rgba(59, 130, 246, 0.2);
+}
+
+.settings-footer-info {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+}
+
+.repo-link {
+  color: var(--color-info-text);
+  text-decoration: none;
+  font-weight: 600;
+  transition: color var(--transition-speed) ease;
+}
+
+.repo-link:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}
+
+.modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Visibility classes */
+.hidden {
+  display: none !important;
 }

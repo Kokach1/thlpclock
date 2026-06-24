@@ -47,21 +47,4 @@ body {
   text-shadow: 0 2px 20px rgba(0, 0, 0, 0.8);
 }
 
-/* Pulsing visual alert for when time has expired */
-.countdown-text.time-up {
-  color: #ef4444; /* Premium red/rose color */
-  animation: pulse-alert 2s infinite ease-in-out;
-}
 
-@keyframes pulse-alert {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 1;
-    text-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
-  }
-  50% {
-    transform: scale(1.02);
-    opacity: 0.7;
-    text-shadow: 0 0 50px rgba(239, 68, 68, 0.8);
-  }
-}

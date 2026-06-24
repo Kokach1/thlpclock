@@ -1,6 +1,6 @@
 {
   "name": "tlpclock",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lightweight dual-window countdown timer for presentations",
   "main": "main.js",
   "scripts": {
