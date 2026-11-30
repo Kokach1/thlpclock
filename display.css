@@ -5,12 +5,12 @@
   user-select: none;
 }
 
+html,
 body {
-  background-color: #000000;
-  background-image: url('bg.png');
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
+  background: transparent;
+}
+
+body {
   color: #FFFFFF;
   font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   overflow: hidden;

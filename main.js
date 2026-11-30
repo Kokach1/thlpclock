@@ -42,8 +42,7 @@ function createControlWindow() {
 
 function showDisplayWindow() {
   if (displayWindow && !displayWindow.isDestroyed()) {
-    displayWindow.show();
-    displayWindow.focus();
+    displayWindow.showInactive();
     return;
   }
 
@@ -57,9 +56,11 @@ function showDisplayWindow() {
   const windowOpts = {
     fullscreen: true,
     frame: false,
+    transparent: true,
+    focusable: false,
     alwaysOnTop: true,
     skipTaskbar: true,
-    backgroundColor: '#000000',
+    show: false,
     title: 'Display - tlpclock',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -75,10 +76,17 @@ function showDisplayWindow() {
   }
 
   displayWindow = new BrowserWindow(windowOpts);
+  displayWindow.setIgnoreMouseEvents(true);
   displayWindow.loadFile('display.html');
 
   // Let displayWindow stay always on top, even over full screen apps
   displayWindow.setAlwaysOnTop(true, 'screen-saver');
+
+  displayWindow.once('ready-to-show', () => {
+    if (displayWindow && !displayWindow.isDestroyed()) {
+      displayWindow.showInactive();
+    }
+  });
 
   displayWindow.on('closed', () => {
     displayWindow = null;

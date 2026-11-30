@@ -27,7 +27,7 @@ let totalSeconds = 0;
 let initialSeconds = 0;
 let isRunning = false;
 let timerInterval = null;
-let expectedTime = null;
+let targetTimestamp = null;
 
 let targetHours = 12;
 let targetMinutes = 0;
@@ -58,15 +58,17 @@ function updatePresetButtonsUI() {
 
 loadSettings();
 
-// Live Current Time display
+// Live Current Time display synchronized to system second boundaries
 function updateCurrentTime() {
   const now = new Date();
   const h = String(now.getHours()).padStart(2, '0');
   const m = String(now.getMinutes()).padStart(2, '0');
   const s = String(now.getSeconds()).padStart(2, '0');
   currentTimeVal.textContent = `${h}:${m}:${s}`;
+
+  const msUntilNextSecond = 1000 - now.getMilliseconds();
+  setTimeout(updateCurrentTime, msUntilNextSecond);
 }
-setInterval(updateCurrentTime, 1000);
 updateCurrentTime();
 
 // Sync display status on startup
@@ -157,20 +159,26 @@ function updateTargetTimeFromInputs() {
   }
 }
 
-// Calculate remaining seconds from current time to target time
-function calculateSecondsToTarget() {
+// Resolve the next occurrence of targetHours:targetMinutes in local system time
+function getTargetTimestamp() {
   const now = new Date();
   const target = new Date(now.getTime());
-  
+
   target.setHours(targetHours, targetMinutes, 0, 0);
-  
+
   // If target time is <= now, assume it's for the next day
   if (target.getTime() <= now.getTime()) {
     target.setDate(target.getDate() + 1);
   }
-  
-  const diffMs = target.getTime() - now.getTime();
-  return Math.max(0, Math.floor(diffMs / 1000));
+
+  return target.getTime();
+}
+
+// Calculate remaining seconds from current system time to target time
+function calculateSecondsToTarget(targetMs = getTargetTimestamp(), nowMs = Date.now()) {
+  const targetSec = Math.floor(targetMs / 1000);
+  const nowSec = Math.floor(nowMs / 1000);
+  return Math.max(0, targetSec - nowSec);
 }
 
 // Helper to format duration to HH:MM:SS
