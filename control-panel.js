@@ -8,18 +8,12 @@ const timerStatusLabel = document.getElementById('timer-status-label');
 
 const btnStart = document.getElementById('btn-start');
 const btnPause = document.getElementById('btn-pause');
-const btnReset = document.getElementById('btn-reset');
 
 const btnToggleDisplay = document.getElementById('btn-toggle-display');
 const toggleDisplayText = document.getElementById('toggle-display-text');
 const displayBadge = document.getElementById('display-status-badge');
 
-const btnSettings = document.getElementById('btn-settings');
-const settingsModal = document.getElementById('settings-modal');
-const btnCloseSettings = document.getElementById('btn-close-settings');
-const btnSaveSettings = document.getElementById('btn-save-settings');
-const btnCancelSettings = document.getElementById('btn-cancel-settings');
-const settingsTimeInputs = document.querySelectorAll('.settings-time-input');
+const btnGithub = document.getElementById('btn-github');
 const presetButtons = document.querySelectorAll('.btn-preset');
 
 // Timer State
@@ -58,16 +52,14 @@ function updatePresetButtonsUI() {
 
 loadSettings();
 
-// Live Current Time display synchronized to system second boundaries
+// Live Current Time display (synchronized to system second boundaries)
 function updateCurrentTime() {
   const now = new Date();
   const h = String(now.getHours()).padStart(2, '0');
   const m = String(now.getMinutes()).padStart(2, '0');
   const s = String(now.getSeconds()).padStart(2, '0');
   currentTimeVal.textContent = `${h}:${m}:${s}`;
-
-  const msUntilNextSecond = 1000 - now.getMilliseconds();
-  setTimeout(updateCurrentTime, msUntilNextSecond);
+  setTimeout(updateCurrentTime, 1000 - now.getMilliseconds());
 }
 updateCurrentTime();
 
@@ -81,6 +73,13 @@ if (window.electronAPI) {
     updateDisplayBadge(status.visible);
   });
 }
+
+// Open GitHub repository in default browser
+btnGithub.addEventListener('click', () => {
+  if (window.electronAPI && window.electronAPI.openRepo) {
+    window.electronAPI.openRepo();
+  }
+});
 
 // Input Handlers for hours and minutes target
 [targetHoursInput, targetMinutesInput].forEach(input => {
@@ -150,7 +149,7 @@ if (window.electronAPI) {
 function updateTargetTimeFromInputs() {
   targetHours = parseInt(targetHoursInput.value, 10) || 0;
   targetMinutes = parseInt(targetMinutesInput.value, 10) || 0;
-  
+
   if (!isRunning && timerInterval === null) {
     const diff = calculateSecondsToTarget();
     totalSeconds = diff;
@@ -159,7 +158,7 @@ function updateTargetTimeFromInputs() {
   }
 }
 
-// Resolve the next occurrence of targetHours:targetMinutes in local system time
+// Get target timestamp for the next occurrence of targetHours:targetMinutes:00
 function getTargetTimestamp() {
   const now = new Date();
   const target = new Date(now.getTime());
@@ -175,10 +174,10 @@ function getTargetTimestamp() {
 }
 
 // Calculate remaining seconds from current system time to target time
-function calculateSecondsToTarget(targetMs = getTargetTimestamp(), nowMs = Date.now()) {
-  const targetSec = Math.floor(targetMs / 1000);
-  const nowSec = Math.floor(nowMs / 1000);
-  return Math.max(0, targetSec - nowSec);
+function calculateSecondsToTarget() {
+  const nowMs = Date.now();
+  const targetMs = getTargetTimestamp();
+  return Math.max(0, Math.floor(targetMs / 1000) - Math.floor(nowMs / 1000));
 }
 
 // Helper to format duration to HH:MM:SS
@@ -192,13 +191,14 @@ function formatDuration(secs) {
 // Actions
 btnStart.addEventListener('click', startTimer);
 btnPause.addEventListener('click', pauseTimer);
-btnReset.addEventListener('click', resetTimer);
 
 function startTimer() {
   if (isRunning) return;
 
-  // Recalculate target seconds right as we start
-  totalSeconds = calculateSecondsToTarget();
+  // Capture target timestamp and compute remaining seconds from system time
+  targetTimestamp = getTargetTimestamp();
+  const nowMs = Date.now();
+  totalSeconds = Math.max(0, Math.floor(targetTimestamp / 1000) - Math.floor(nowMs / 1000));
   if (totalSeconds <= 0) return;
 
   initialSeconds = totalSeconds;
@@ -208,14 +208,13 @@ function startTimer() {
   timerInputWrapper.classList.add('hidden');
   countdownPreview.classList.remove('hidden');
   countdownPreview.textContent = formatDuration(totalSeconds);
-  
+
   const formattedTarget = `${String(targetHours).padStart(2, '0')}:${String(targetMinutes).padStart(2, '0')}:00`;
   timerStatusLabel.textContent = `COUNTDOWN TO ${formattedTarget}`;
 
   updateControlButtons();
 
-  expectedTime = Date.now() + 1000;
-  timerInterval = setTimeout(tick, 1000);
+  timerInterval = setTimeout(tick, 1000 - (nowMs % 1000));
 
   syncToDisplay();
 }
@@ -230,41 +229,21 @@ function pauseTimer() {
   syncToDisplay();
 }
 
-function resetTimer() {
-  isRunning = false;
-  clearTimeout(timerInterval);
-  timerInterval = null;
-
-  // UI Restore
-  timerInputWrapper.classList.remove('hidden');
-  countdownPreview.classList.add('hidden');
-  timerStatusLabel.textContent = 'SET TARGET TIME (24h)';
-
-  // Recalculate from target inputs
-  updateTargetTimeFromInputs();
-  updateControlButtons();
-  syncToDisplay();
-}
-
 function tick() {
   if (!isRunning) return;
 
-  const drift = Date.now() - expectedTime;
+  const nowMs = Date.now();
+  totalSeconds = Math.max(0, Math.floor(targetTimestamp / 1000) - Math.floor(nowMs / 1000));
+  countdownPreview.textContent = formatDuration(totalSeconds);
+  syncToDisplay();
 
-  if (totalSeconds > 0) {
-    totalSeconds--;
-    countdownPreview.textContent = formatDuration(totalSeconds);
+  if (totalSeconds === 0) {
+    isRunning = false;
+    timerInterval = null;
+    updateControlButtons();
     syncToDisplay();
-
-    if (totalSeconds === 0) {
-      isRunning = false;
-      timerInterval = null;
-      updateControlButtons();
-      syncToDisplay();
-    } else {
-      expectedTime += 1000;
-      timerInterval = setTimeout(tick, Math.max(0, 1000 - drift));
-    }
+  } else {
+    timerInterval = setTimeout(tick, 1000 - (nowMs % 1000));
   }
 }
 
@@ -278,8 +257,39 @@ function updateControlButtons() {
   }
 }
 
-// Preset Clicks
-presetButtons.forEach(btn => {
+// Validate and normalize 24h HH:MM preset input; returns null if invalid
+function normalizePresetTime(raw) {
+  const val = raw.trim();
+  if (val === "") return "";
+
+  if (/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(val)) {
+    const [hr, min] = val.split(':');
+    return `${hr.padStart(2, '0')}:${min}`;
+  }
+
+  if (/^\d{1,2}$/.test(val)) {
+    const hr = parseInt(val, 10);
+    if (hr >= 0 && hr <= 23) {
+      return `${String(hr).padStart(2, '0')}:00`;
+    }
+    return null;
+  }
+
+  if (/^\d{1,2}:\d{1,2}$/.test(val)) {
+    const [hStr, mStr] = val.split(':');
+    const hr = parseInt(hStr, 10);
+    const min = parseInt(mStr, 10);
+    if (hr >= 0 && hr <= 23 && min >= 0 && min <= 59) {
+      return `${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    }
+    return null;
+  }
+
+  return null;
+}
+
+// Preset Clicks & Inline Right-Click Editing
+presetButtons.forEach((btn, idx) => {
   btn.addEventListener('click', () => {
     const timeStr = btn.getAttribute('data-time');
     if (!timeStr) return;
@@ -287,9 +297,15 @@ presetButtons.forEach(btn => {
     const parts = timeStr.split(':');
     if (parts.length !== 2) return;
 
-    // Reset timer state if running
-    if (isRunning || timerInterval !== null) {
-      resetTimer();
+    if (isRunning || timerInterval !== null || !countdownPreview.classList.contains('hidden')) {
+      isRunning = false;
+      clearTimeout(timerInterval);
+      timerInterval = null;
+      targetTimestamp = null;
+      timerInputWrapper.classList.remove('hidden');
+      countdownPreview.classList.add('hidden');
+      timerStatusLabel.textContent = 'SET TARGET TIME (24h)';
+      updateControlButtons();
     }
 
     targetHoursInput.value = parts[0].padStart(2, '0');
@@ -297,74 +313,64 @@ presetButtons.forEach(btn => {
 
     updateTargetTimeFromInputs();
   });
-});
 
-// Settings Modal interactions
-btnSettings.addEventListener('click', () => {
-  // Populate settings modal with current values
-  settingsTimeInputs.forEach((input, idx) => {
-    input.value = savedTargets[idx] || "";
-  });
-  settingsModal.classList.remove('hidden');
-});
+  btn.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (btn.classList.contains('hidden')) return;
 
-btnCloseSettings.addEventListener('click', closeSettings);
-btnCancelSettings.addEventListener('click', closeSettings);
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'preset-edit-input';
+    input.maxLength = 5;
+    input.placeholder = 'HH:MM';
+    input.value = savedTargets[idx] || '';
 
-function closeSettings() {
-  settingsModal.classList.add('hidden');
-}
+    btn.classList.add('hidden');
+    btn.parentNode.insertBefore(input, btn);
+    input.focus();
+    input.select();
 
-btnSaveSettings.addEventListener('click', () => {
-  const newTargets = [];
-  let hasError = false;
-
-  settingsTimeInputs.forEach(input => {
-    let val = input.value.trim();
-    if (val === "") {
-      newTargets.push("");
-      return;
-    }
-
-    // Basic HH:MM regex validation
-    const regex = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
-    if (!regex.test(val)) {
-      // Try to auto-correct e.g. "9:30" to "09:30" or "10" to "10:00"
-      if (/^\d{1,2}$/.test(val)) {
-        let hr = parseInt(val, 10);
-        if (hr >= 0 && hr <= 23) {
-          val = String(hr).padStart(2, '0') + ":00";
+    let finished = false;
+    const finishEdit = (save, revertOnInvalid) => {
+      if (finished) return;
+      if (save) {
+        const normalized = normalizePresetTime(input.value);
+        if (normalized === null) {
+          if (!revertOnInvalid) {
+            input.classList.add('invalid');
+            input.focus();
+            input.select();
+            return;
+          }
         } else {
-          hasError = true;
+          savedTargets[idx] = normalized;
+          localStorage.setItem('savedTargets', JSON.stringify(savedTargets));
+          updatePresetButtonsUI();
         }
-      } else if (/^\d{1,2}:\d{1,2}$/.test(val)) {
-        const parts = val.split(':');
-        let hr = parseInt(parts[0], 10);
-        let min = parseInt(parts[1], 10);
-        if (hr >= 0 && hr <= 23 && min >= 0 && min <= 59) {
-          val = `${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-        } else {
-          hasError = true;
-        }
-      } else {
-        hasError = true;
       }
-    }
+      finished = true;
+      input.remove();
+      btn.classList.remove('hidden');
+    };
 
-    if (!hasError) {
-      newTargets.push(val);
-    }
+    input.addEventListener('input', () => {
+      input.classList.remove('invalid');
+    });
+
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        finishEdit(true, false);
+      } else if (ev.key === 'Escape') {
+        ev.preventDefault();
+        finishEdit(false, true);
+      }
+    });
+
+    input.addEventListener('blur', () => {
+      finishEdit(true, true);
+    });
   });
-
-  if (hasError) {
-    alert("Please enter target times in standard 24h format (HH:MM), e.g., 14:30.");
-    return;
-  }
-
-  savedTargets = newTargets;
-  localStorage.setItem('savedTargets', JSON.stringify(savedTargets));
-  updatePresetButtonsUI();
-  closeSettings();
 });
 
 // Display Sync Handler

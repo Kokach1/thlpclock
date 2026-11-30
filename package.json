@@ -1,6 +1,6 @@
 {
   "name": "tlpclock",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "description": "Lightweight dual-window countdown timer for presentations",
   "main": "main.js",
   "scripts": {
@@ -18,6 +18,7 @@
       "output": "dist"
     },
     "win": {
+      "icon": "icon.png",
       "target": [
         "portable"
       ]
@@ -30,7 +31,8 @@
       "control-panel.js",
       "display.html",
       "display.css",
-      "display.js"
+      "display.js",
+      "icon.png"
     ]
   }
 }

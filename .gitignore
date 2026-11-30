@@ -1,4 +1,5 @@
 node_modules/
 dist/win-unpacked/
 dist/builder-debug.yml
+dist/.icon-ico/
 package-lock.json

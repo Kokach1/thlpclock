@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Menu, shell } = require('electron');
 const path = require('path');
 
 let controlWindow = null;
@@ -11,6 +11,8 @@ function createControlWindow() {
     resizable: false,
     maximizable: false,
     title: 'tlpclock',
+    icon: path.join(__dirname, 'icon.png'),
+    autoHideMenuBar: true,
     backgroundColor: '#111111',
     show: false, // Show once ready to prevent flash
     webPreferences: {
@@ -112,6 +114,7 @@ function hideDisplayWindow() {
 }
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
   createControlWindow();
 
   app.on('activate', () => {
@@ -144,4 +147,8 @@ ipcMain.on('timer-sync', (event, data) => {
 
 ipcMain.handle('get-display-status', () => {
   return displayWindow !== null && !displayWindow.isDestroyed();
+});
+
+ipcMain.on('open-repo', () => {
+  shell.openExternal('https://github.com/Kokach1/thlpclock');
 });
