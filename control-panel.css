@@ -318,7 +318,7 @@ body {
 /* Primary Timer Controls Section */
 .controls-section {
   display: grid;
-  grid-template-columns: 1.5fr 1fr;
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 

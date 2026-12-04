@@ -6,8 +6,9 @@ const countdownPreview = document.getElementById('countdown-preview');
 const currentTimeVal = document.getElementById('current-time');
 const timerStatusLabel = document.getElementById('timer-status-label');
 
-const btnStart = document.getElementById('btn-start');
-const btnPause = document.getElementById('btn-pause');
+const btnToggleTimer = document.getElementById('btn-toggle-timer');
+const toggleTimerIcon = document.getElementById('toggle-timer-icon');
+const toggleTimerText = document.getElementById('toggle-timer-text');
 
 const btnToggleDisplay = document.getElementById('btn-toggle-display');
 const toggleDisplayText = document.getElementById('toggle-display-text');
@@ -189,8 +190,13 @@ function formatDuration(secs) {
 }
 
 // Actions
-btnStart.addEventListener('click', startTimer);
-btnPause.addEventListener('click', pauseTimer);
+btnToggleTimer.addEventListener('click', () => {
+  if (isRunning) {
+    pauseTimer();
+  } else {
+    startTimer();
+  }
+});
 
 function startTimer() {
   if (isRunning) return;
@@ -249,37 +255,54 @@ function tick() {
 
 function updateControlButtons() {
   if (isRunning) {
-    btnStart.disabled = true;
-    btnPause.disabled = false;
+    btnToggleTimer.classList.remove('btn-success');
+    btnToggleTimer.classList.add('btn-warning');
+    toggleTimerText.textContent = 'Pause';
+    toggleTimerIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
   } else {
-    btnStart.disabled = false;
-    btnPause.disabled = true;
+    btnToggleTimer.classList.remove('btn-warning');
+    btnToggleTimer.classList.add('btn-success');
+    toggleTimerText.textContent = 'Start';
+    toggleTimerIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
   }
 }
 
-// Validate and normalize 24h HH:MM preset input; returns null if invalid
+// Validate and normalize 24h preset input (e.g. 1254 -> 12:54, 532 -> 05:32, 51 -> 05:01, 5 -> 05:00)
 function normalizePresetTime(raw) {
   const val = raw.trim();
   if (val === "") return "";
 
-  if (/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(val)) {
-    const [hr, min] = val.split(':');
-    return `${hr.padStart(2, '0')}:${min}`;
-  }
+  if (!/^[\d:]+$/.test(val)) return null;
 
-  if (/^\d{1,2}$/.test(val)) {
-    const hr = parseInt(val, 10);
-    if (hr >= 0 && hr <= 23) {
-      return `${String(hr).padStart(2, '0')}:00`;
+  if (val.includes(':')) {
+    const parts = val.split(':');
+    if (parts.length !== 2 || parts[0] === "" || parts[1] === "") return null;
+    const hr = parseInt(parts[0], 10);
+    const min = parseInt(parts[1], 10);
+    if (hr >= 0 && hr <= 23 && min >= 0 && min <= 59) {
+      return `${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
     }
     return null;
   }
 
-  if (/^\d{1,2}:\d{1,2}$/.test(val)) {
-    const [hStr, mStr] = val.split(':');
-    const hr = parseInt(hStr, 10);
-    const min = parseInt(mStr, 10);
-    if (hr >= 0 && hr <= 23 && min >= 0 && min <= 59) {
+  if (val.length === 1) {
+    return `${val.padStart(2, '0')}:00`;
+  }
+  if (val.length === 2) {
+    return `${val[0].padStart(2, '0')}:${val[1].padStart(2, '0')}`;
+  }
+  if (val.length === 3) {
+    const hr = parseInt(val[0], 10);
+    const min = parseInt(val.slice(1), 10);
+    if (min <= 59) {
+      return `${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    }
+    return null;
+  }
+  if (val.length === 4) {
+    const hr = parseInt(val.slice(0, 2), 10);
+    const min = parseInt(val.slice(2), 10);
+    if (hr <= 23 && min <= 59) {
       return `${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
     }
     return null;
@@ -320,6 +343,7 @@ presetButtons.forEach((btn, idx) => {
 
     const input = document.createElement('input');
     input.type = 'text';
+    input.inputMode = 'numeric';
     input.className = 'preset-edit-input';
     input.maxLength = 5;
     input.placeholder = 'HH:MM';
@@ -354,6 +378,7 @@ presetButtons.forEach((btn, idx) => {
     };
 
     input.addEventListener('input', () => {
+      input.value = input.value.replace(/[^\d:]/g, '');
       input.classList.remove('invalid');
     });
 

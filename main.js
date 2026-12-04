@@ -3,6 +3,14 @@ const path = require('path');
 
 let controlWindow = null;
 let displayWindow = null;
+let displayTopInterval = null;
+
+function enforceDisplayTopmost() {
+  if (displayWindow && !displayWindow.isDestroyed() && displayWindow.isVisible()) {
+    displayWindow.setAlwaysOnTop(true, 'screen-saver', 1);
+    displayWindow.moveTop();
+  }
+}
 
 function createControlWindow() {
   controlWindow = new BrowserWindow({
@@ -45,6 +53,7 @@ function createControlWindow() {
 function showDisplayWindow() {
   if (displayWindow && !displayWindow.isDestroyed()) {
     displayWindow.showInactive();
+    enforceDisplayTopmost();
     return;
   }
 
@@ -81,16 +90,26 @@ function showDisplayWindow() {
   displayWindow.setIgnoreMouseEvents(true);
   displayWindow.loadFile('display.html');
 
-  // Let displayWindow stay always on top, even over full screen apps
-  displayWindow.setAlwaysOnTop(true, 'screen-saver');
+  // Let displayWindow stay always on top, even over other topmost/fullscreen apps
+  displayWindow.setAlwaysOnTop(true, 'screen-saver', 1);
 
   displayWindow.once('ready-to-show', () => {
     if (displayWindow && !displayWindow.isDestroyed()) {
       displayWindow.showInactive();
+      enforceDisplayTopmost();
     }
   });
 
+  if (displayTopInterval) {
+    clearInterval(displayTopInterval);
+  }
+  displayTopInterval = setInterval(enforceDisplayTopmost, 500);
+
   displayWindow.on('closed', () => {
+    if (displayTopInterval) {
+      clearInterval(displayTopInterval);
+      displayTopInterval = null;
+    }
     displayWindow = null;
     // Tell control panel that display window is closed
     if (controlWindow && !controlWindow.isDestroyed()) {
@@ -104,6 +123,10 @@ function showDisplayWindow() {
 }
 
 function hideDisplayWindow() {
+  if (displayTopInterval) {
+    clearInterval(displayTopInterval);
+    displayTopInterval = null;
+  }
   if (displayWindow && !displayWindow.isDestroyed()) {
     displayWindow.close();
     displayWindow = null;
